@@ -109,6 +109,36 @@
       background-color: #c0392b;
     }
     
+    .win-message {
+      position: sticky;
+      top: 10px;
+      z-index: 5;
+      min-height: 3rem;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+    
+    .win-message span {
+      display: inline-block;
+      padding: 8px 24px;
+      border-radius: 999px;
+      background-color: #c0392b;
+      color: white;
+      font-size: 1.4rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      animation: win-pop 0.4s ease-out;
+    }
+    
+    @keyframes win-pop {
+      from { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.1); }
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      .win-message span { animation: none; }
+    }
+    
     .controls {
       display: flex;
       gap: 10px;
@@ -208,6 +238,8 @@
     <p>Click on a red flag that you've encountered and try to get 5 in a row (horizontally, vertically, or diagonally)!</p>
   </header>
   
+  <div class="win-message" id="winMessage" role="status"></div>
+  
   <div class="game-container">
     <div class="bingo-board" id="bingoBoard"></div>
     <canvas id="lineCanvas"></canvas>
@@ -267,6 +299,7 @@
       let redFlags = [...defaultRedFlags];
       const bingoBoard = document.getElementById('bingoBoard');
       const lineCanvas = document.getElementById('lineCanvas');
+      const winMessage = document.getElementById('winMessage');
       const resetButton = document.getElementById('resetButton');
       const customizeButton = document.getElementById('customizeButton');
       const customModal = document.getElementById('customModal');
@@ -310,6 +343,7 @@
         boardState = Array(5).fill().map(() => Array(5).fill(false));
         winningLines = [];
         resetCanvas();
+        announceWin();
         
         const shuffledFlags = shuffleArray(redFlags);
         
@@ -339,16 +373,23 @@
         const isSelected = square.classList.toggle('selected');
         boardState[row][col] = isSelected;
         
-        if (!isSelected) {
-          // If deselecting, recheck all winning lines
-          winningLines = [];
-          checkForWin();
-        } else {
-          // If selecting, just check for new wins
-          checkForWin();
-        }
-        
+        winningLines = [];
+        checkForWin();
         drawLines();
+        announceWin();
+      }
+      
+      // Say it out loud when there's a winning line
+      function announceWin() {
+        const count = winningLines.length;
+        const text = count === 0 ? '' : count === 1 ? 'Wingo!' : `Wingo! ${count} lines`;
+        if (winMessage.textContent === text) return;
+        winMessage.replaceChildren();
+        if (text) {
+          const badge = document.createElement('span');
+          badge.textContent = text;
+          winMessage.appendChild(badge);
+        }
       }
       
       // Check for winning combinations
